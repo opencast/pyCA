@@ -7,8 +7,6 @@ RUN apk --no-cache add \
       linux-headers \
       make \
       musl-dev \
-      nodejs \
-      npm \
       py3-pip \
       python3 \
       python3-dev \
@@ -17,9 +15,8 @@ RUN apk --no-cache add \
 
 WORKDIR /usr/local/src
 
-COPY requirements.txt package.json package-lock.json ./
-RUN pip install -r requirements.txt \
- && npm i
+COPY requirements.txt ./
+RUN pip install -r requirements.txt
 
 COPY . .
 RUN make pypi

@@ -21,8 +21,7 @@ Python Dependencies
 When testing or developing pyCA, make sure to have the following components
 installed on your system:
 
-- Python ≥ 3.6
-- Node.js and NPM
+- Python ≥ 3.9
 - git
 
 PyCA also relies on some Python libraries with native C bindings.
@@ -52,15 +51,25 @@ For example, on Arch Linux, you could install the dependencies using::
 
     % pacman -S python-pycurl python-dateutil python-configobj python-sqlalchemy
 
-JavaScript Dependencies
------------------------
+Web Interface
+-------------
 
-PyCA uses Vue.js for the web interface.
-To install all necessary JavaScript libraries, run::
+The web interface is plain HTML, CSS and JavaScript in ``pyca/ui/static/``.
+There is no build step. Changes are visible after reloading the page.
+
+To run the browser tests for the web interface, install Playwright and a browser::
+
+    % pip install playwright
+    % python -m playwright install chromium
+    % make ui-test
+
+Set ``PYCA_TEST_BROWSER=firefox`` to test with Firefox instead,
+and ``PYCA_TEST_HEADED=1`` to watch the tests run.
+
+To lint the JavaScript code, you need Node.js and NPM::
 
     % npm ci
-
-This will allow you to build the JavaScript part of the web interface.
+    % npm run eslint
 
 
 Configuration

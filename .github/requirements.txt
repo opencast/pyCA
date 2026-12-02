@@ -2,4 +2,4 @@ bandit
 coverage
 flake8
 mock
-selenium>=4.13.0
+playwright

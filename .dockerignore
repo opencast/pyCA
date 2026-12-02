@@ -7,7 +7,6 @@ venv
 build/
 *.egg-info/
 node_modules/
-/pyca/ui/static/
 .cache/
 dist/
 /recordings/*
