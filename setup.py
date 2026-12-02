@@ -21,7 +21,7 @@ setup(
     long_description_content_type='text/x-rst',
     packages=find_packages(),
     include_package_data=True,
-    python_requires='>=3.9',
+    python_requires='>=3.10',
     install_requires=[
         "pycurl>=7.19.5",
         "python-dateutil>=2.4.0",

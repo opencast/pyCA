@@ -14,10 +14,10 @@ jobs:
         # https://endoflife.date/python
         # https://github.com/actions/runner-images/blob/main/images/linux/Ubuntu2204-Readme.md#python
         python-version:
-          - '3.9'
           - '3.10'
           - '3.11'
           - '3.12'
+          - '3.13'
 
     steps:
     - name: install libgnutls28-dev
@@ -48,11 +48,11 @@ jobs:
       run: make test
 
     - name: install browser for user interface tests
-      if: matrix.python-version == '3.12'
+      if: matrix.python-version == '3.13'
       run: python -m playwright install --with-deps chromium
 
     - name: run user interface tests
-      if: matrix.python-version == '3.12'
+      if: matrix.python-version == '3.13'
       run: make ui-test
 
     - name: ensure test coverage doesn't drop
