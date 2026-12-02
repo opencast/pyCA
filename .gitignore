@@ -8,11 +8,8 @@ build/
 
 # JavaScript stuff
 node_modules/
-/pyca/ui/static/
 .cache/
 dist/
-
-.parcel-cache
 
 /recordings/*
 /init/container/pyca.conf

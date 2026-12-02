@@ -48,7 +48,6 @@ Make sure to have it installed or adjust the configuration to use something else
     python3 -m venv venv
     . ./venv/bin/activate
     pip install -r requirements.txt
-    npm ci
     vim etc/pyca.conf <-- Edit the configuration
     ./start.sh
 

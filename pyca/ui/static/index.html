@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang=en>
+
+<head>
+    <meta charset=utf-8>
+    <meta name=viewport content="width=device-width, initial-scale=1">
+    <title>pyCA</title>
+    <link rel=stylesheet href="style.css">
+    <script type=module src="app.js"></script>
+</head>
+
+<body>
+    <header class=center>
+        <a href="/">pyCA</a>
+    </header>
+
+    <h1>
+        <span class=center>Capture Agent “<span id=name></span>”</span>
+    </h1>
+
+    <div class=summary>
+        <div id=status class=center>
+            <div>
+                <div>Capture</div>
+                <div id=capture class=inactive>Idle</div>
+            </div>
+
+            <div>
+                <div>Upload</div>
+                <div id=upload class=inactive>Idle</div>
+            </div>
+
+            <div>
+                <div>Upcoming</div>
+                <div id=upcoming class=inactive></div>
+            </div>
+
+            <div>
+                <div>Processed</div>
+                <div id=processed class=inactive></div>
+            </div>
+        </div>
+    </div>
+
+    <main class=center>
+
+        <section id=preview>
+            <h2>Preview Images</h2>
+            <div id=preview-images></div>
+            <div id=no-preview>No preview image</div>
+        </section>
+
+        <section id=recordings>
+            <h2>Recordings</h2>
+            <div class=table-wrapper>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Start</th>
+                            <th>End</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id=events></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section>
+            <h2>Status</h2>
+            <table id=metrics></table>
+        </section>
+
+        <section id=logs hidden>
+            <h2>Logs</h2>
+            <div class=logs>
+                <pre></pre>
+            </div>
+        </section>
+
+        <section>
+            <h2 id=_schedule>Start Recording</h2>
+            <div>
+                Schedule a recording on this capture agent for right now.
+                The maximum time before the recording actually starts
+                depends on the capture agent's update frequency. It should
+                start with the next update.
+            </div>
+            <form id=schedule>
+                <label for=title>Title</label>
+                <input id=title type=text placeholder='pyCA Recording' value='pyCA Recording' required>
+                <br>
+                <label for=creator>Creator</label>
+                <input id=creator type=text placeholder=Administrator value=Administrator required>
+                <br>
+                <label for=duration>Duration (min)</label>
+                <input id=duration type=number min=1 placeholder=30 value=5 required>
+                <br>
+                <input type=submit value=Start>
+            </form>
+            <div id=scheduling hidden>Event is being scheduled…</div>
+        </section>
+    </main>
+</body>
+
+</html>

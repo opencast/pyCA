@@ -3,19 +3,17 @@ all: lint test
 export DOCKER_BUILDKIT=1
 
 lint:
-	@flake8 $$(find pyca tests -name '*.py') .github/selenium-tests
+	@flake8 $$(find pyca tests -name '*.py') ui-tests
 	@bandit -s B404,B602,B603 -r pyca
 	@npm run eslint
 
 test:
-	@npm run build
 	@coverage run --source=pyca --omit='*.html' -m unittest discover -s tests
 
-build:
-	@npm ci
-	@npm run build
+ui-test:
+	@python -m unittest discover -s ui-tests
 
-pypi: clean build
+pypi: clean
 	@python setup.py sdist
 	@printf "\nUpload to PyPI with \"twine upload dist/$$(python setup.py --fullname).tar.gz\"\n"
 
@@ -24,6 +22,6 @@ docker:
 
 clean:
 	@python setup.py clean --all
-	@rm -rf node_modules pyca/ui/static
+	@rm -rf node_modules
 
-PHONY: all lint test build pypi docker clean
+PHONY: all lint test ui-test pypi docker clean

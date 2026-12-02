@@ -14,7 +14,6 @@ jobs:
         # https://endoflife.date/python
         # https://github.com/actions/runner-images/blob/main/images/linux/Ubuntu2204-Readme.md#python
         python-version:
-          - '3.8'
           - '3.9'
           - '3.10'
           - '3.11'
@@ -48,18 +47,13 @@ jobs:
     - name: run test
       run: make test
 
-    - name: no auth for selenium tests
-      run: sed -i 's/#password *= .*$/password = ""/' etc/pyca.conf
+    - name: install browser for user interface tests
+      if: matrix.python-version == '3.12'
+      run: python -m playwright install --with-deps chromium
 
-    - name: start user interface
-      run: |
-        gunzip .github/test.db.gz
-        mv .github/test.db pyca.db
-        ./start.sh ui &
-        sleep 2
-
-    - name: run user interface integration tests
-      run: ./.github/selenium-tests
+    - name: run user interface tests
+      if: matrix.python-version == '3.12'
+      run: make ui-test
 
     - name: ensure test coverage doesn't drop
       run: coverage report --fail-under=91

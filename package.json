@@ -2,27 +2,11 @@
   "name": "pyCA",
   "private": true,
   "scripts": {
-    "build": "parcel build --public-url=/static/ --dist-dir=pyca/ui/static/ ui/index.html",
-    "eslint": "eslint eslint.config.mjs ui/func.js"
-  },
-  "alias": {
-    "vue": "./node_modules/vue/dist/vue.cjs.js"
-  },
-  "dependencies": {
-    "@fortawesome/fontawesome-svg-core": "^7.0.1",
-    "@fortawesome/free-solid-svg-icons": "^7.0.1",
-    "@fortawesome/vue-fontawesome": "^3.1.2",
-    "vue": "^3.5.22"
+    "eslint": "eslint eslint.config.mjs pyca/ui/static/app.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.35.0",
-    "@parcel/transformer-vue": "^2.9.3",
-    "@vue/compiler-sfc": "^3.4.38",
-    "@vue/component-compiler-utils": "^3.3.0",
     "eslint": "^9.35.0",
-    "eslint-plugin-vue": "^10.4.0",
-    "globals": "^15.9.0",
-    "parcel": "^2.12.0",
-    "process": "^0.11.10"
+    "globals": "^15.9.0"
   }
 }

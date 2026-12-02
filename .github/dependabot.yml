@@ -6,9 +6,6 @@ updates:
   schedule:
     interval: monthly
   groups:
-    fontawesome:
-      patterns:
-        - "@fortawesome*"
     eslint:
       patterns:
         - "@eslint*"

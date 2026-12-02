@@ -32,8 +32,12 @@ h1 {
     margin: 0;
 }
 
+h1 .center {
+    display: block;
+}
+
 /* Third from top: Stats */
-summary {
+.summary {
     padding: 10px 20px;
     background-color: #24425c;
     color: white;
@@ -105,12 +109,25 @@ tr.extendlist td {
 }
 
 td.more {
-    cursor: pointer;
-    font-style: italic;
+    padding: 0;
 }
 
-td.more:hover {
+td.more button {
+    width: 100%;
+    padding: 5px 10px;
+    border: none;
+    background: none;
+    font: inherit;
+    font-style: italic;
+    cursor: pointer;
+}
+
+td.more button:hover {
     background-color: #eee;
+}
+
+div.table-wrapper {
+    overflow-x: auto;
 }
 
 td.title {
@@ -127,7 +144,7 @@ div.logs {
 }
 
 div.logs pre {
-    white-space: nowrap;
+    white-space: pre;
     padding: 10px;
     font-family: sans;
 }
@@ -144,4 +161,48 @@ form#schedule label {
 
 form#schedule input[type=submit] {
     margin-left: 140px;
+}
+
+div.event_status {
+    display: flex;
+    justify-content: space-between;
+}
+
+div.event_status .warning {
+    color: red;
+}
+
+div.event_status button.action {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+#preview img {
+    max-width: 90%;
+    max-height: 300px;
+}
+
+#scheduling {
+    color: green;
+    padding: 15px;
+}
+
+svg.icon {
+    display: inline-block;
+    height: 1em;
+    overflow: visible;
+    vertical-align: -0.125em;
+}
+
+svg.spin {
+    animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
