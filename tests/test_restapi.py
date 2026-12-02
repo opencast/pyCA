@@ -81,6 +81,7 @@ class TestPycaRestInterface(unittest.TestCase):
             self.assertEqual(ui.jsonapi.logs().status_code, 401)
 
         # With authentication but without command
+        config.config()['ui']['log_command'] = ''
         with ui.app.test_request_context(headers=self.headers):
             self.assertEqual(ui.jsonapi.logs().status_code, 404)
 
