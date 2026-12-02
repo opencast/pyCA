@@ -21,7 +21,7 @@ Python Dependencies
 When testing or developing pyCA, make sure to have the following components
 installed on your system:
 
-- Python ≥ 3.9
+- Python ≥ 3.10
 - git
 
 PyCA also relies on some Python libraries with native C bindings.
