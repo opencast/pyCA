@@ -1,0 +1,41 @@
+name: Build container image
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - pyproject.toml
+      - 'pyca/**'
+      - 'etc/**'
+      - .github/workflows/container.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - pyproject.toml
+      - 'pyca/**'
+      - 'etc/**'
+      - .github/workflows/container.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: build image
+      run: docker build --tag pyca:test .
+
+    - name: check that pyca starts
+      run: docker run --rm pyca:test --help
+
+    - name: check that the web interface and database dependencies load
+      run: docker run --rm --entrypoint python pyca:test -c 'import gunicorn, psycopg2, pycurl, pyca.ui'
