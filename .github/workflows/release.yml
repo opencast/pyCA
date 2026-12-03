@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   # The same tests as for main and pull requests. A tag whose tests fail gets
-  # neither a release nor an image.
+  # neither a release nor an image nor a package.
   test:
     uses: ./.github/workflows/test.yml
 
@@ -49,8 +49,61 @@ jobs:
       # Forks have no access to the opencast package.
       push: ${{ github.repository == 'opencast/pyCA' }}
 
+  # Build the Python package without any special permissions. Publishing is a
+  # separate job, so the build never gets access to the PyPI credentials.
+  package:
+    needs: [test, version]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+
+    - name: build package
+      run: |
+        python -m pip install --upgrade pip
+        pip install build twine
+        python -m build
+        twine check --strict dist/*
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: python-package
+        path: dist/
+        if-no-files-found: error
+
+  # Publish to PyPI with trusted publishing: PyPI accepts the GitHub OIDC token
+  # of this workflow and environment, so no API token is stored in the
+  # repository. This must be configured for the project on pypi.org.
+  pypi:
+    needs: [version, package]
+    # Forks cannot publish the pyca package.
+    if: github.repository == 'opencast/pyCA'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pyca/${{ needs.version.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: python-package
+        path: dist/
+
+    - name: publish to PyPI
+      uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  # Create the release last, so it never announces an image or a package that
+  # does not exist. The PyPI job is skipped in forks, which must not skip the
+  # release as well, so only failures stop it.
   release:
-    needs: [version, image]
+    needs: [version, image, pypi]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
