@@ -1,62 +1,46 @@
-FROM alpine:3.13 AS build
+ARG PYTHON_VERSION=3.14
+ARG DEBIAN_VERSION=trixie
 
-RUN apk --no-cache add \
-      curl-dev \
-      g++ \
+FROM python:${PYTHON_VERSION}-slim-${DEBIAN_VERSION} AS build
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
       gcc \
-      linux-headers \
-      make \
-      musl-dev \
-      py3-pip \
-      python3 \
-      python3-dev \
-      util-linux \
- && ln -s /usr/bin/python3 /usr/bin/python
+      libc6-dev \
+      libcurl4-openssl-dev \
+      libpq-dev \
+      libssl-dev \
+ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/local/src
-
-RUN pip install build
-
 COPY . .
-RUN make pypi
-
-FROM alpine:3.13
-LABEL maintainer="pyCA team"
-
-COPY --from=build /usr/local/src/dist/pyca-*.tar.gz /tmp/pyca.tar.gz
-
-RUN apk --no-cache --virtual .run-deps add \
-      libcurl \
-      postgresql-libs \
-      py3-pip \
-      python3 \
- && apk --no-cache --virtual .build-deps add \
-      curl \
-      curl-dev \
-      g++ \
-      gcc \
-      linux-headers \
-      make \
-      musl-dev \
-      postgresql-dev \
-      python3-dev \
-      tar \
-      xz \
- && ln -s /usr/bin/python3 /usr/bin/python \
- && pip install \
-      /tmp/pyca.tar.gz \
+# Build pycurl against Debian's libcurl instead of the copy bundled in its
+# wheel, so that libcurl receives security updates through the base image.
+RUN python -m venv /opt/pyca \
+ && /opt/pyca/bin/pip install --no-cache-dir --no-binary pycurl \
+      . \
       gunicorn \
-      psycopg2 \
- && cd /usr/local/bin \
- && curl -sSL "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz" \
-     | tar xJf - --strip-components 1 --wildcards '*/ffmpeg' '*/ffprobe' \
- && apk del .build-deps \
- && rm -rf /tmp/pyca.tar.gz
+      psycopg2
 
-RUN addgroup -S -g 800 pyca \
- && adduser -S -D -h /var/lib/pyca -G pyca -u 800 pyca \
- && addgroup pyca audio \
- && addgroup pyca video
+
+FROM python:${PYTHON_VERSION}-slim-${DEBIAN_VERSION}
+LABEL org.opencontainers.image.title="pyCA" \
+      org.opencontainers.image.description="Opencast Capture Agent" \
+      org.opencontainers.image.source="https://github.com/opencast/pyCA" \
+      org.opencontainers.image.licenses="LGPL-3.0-only"
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ffmpeg \
+      libcurl4t64 \
+      libpq5 \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd --system --gid 800 pyca \
+ && useradd --system --uid 800 --gid pyca --groups audio,video \
+      --home-dir /var/lib/pyca --create-home pyca
+
+COPY --from=build /opt/pyca /opt/pyca
+ENV PATH=/opt/pyca/bin:$PATH
 
 COPY etc/pyca.conf etc/gunicorn.conf.py /etc/pyca/
 RUN echo 'bind = "0.0.0.0:8000"' >> /etc/pyca/gunicorn.conf.py
