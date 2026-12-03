@@ -14,14 +14,14 @@ ui-test:
 	@python -m unittest discover -s ui-tests
 
 pypi: clean
-	@python setup.py sdist
-	@printf "\nUpload to PyPI with \"twine upload dist/$$(python setup.py --fullname).tar.gz\"\n"
+	@python -m build --sdist
+	@printf "\nUpload to PyPI with \"twine upload dist/pyca-*.tar.gz\"\n"
 
 docker:
 	@docker build -t quay.io/opencast/pyca .
 
 clean:
-	@python setup.py clean --all
+	@rm -rf build dist *.egg-info
 	@rm -rf node_modules
 
 PHONY: all lint test ui-test pypi docker clean

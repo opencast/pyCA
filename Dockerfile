@@ -15,8 +15,7 @@ RUN apk --no-cache add \
 
 WORKDIR /usr/local/src
 
-COPY requirements.txt ./
-RUN pip install -r requirements.txt
+RUN pip install build
 
 COPY . .
 RUN make pypi
