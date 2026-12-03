@@ -6,7 +6,6 @@ venv
 *.swp
 build/
 *.egg-info/
-node_modules/
 .cache/
 dist/
 /recordings/*

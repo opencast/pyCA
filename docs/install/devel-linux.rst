@@ -66,10 +66,10 @@ To run the browser tests for the web interface, install Playwright and a browser
 Set ``PYCA_TEST_BROWSER=firefox`` to test with Firefox instead,
 and ``PYCA_TEST_HEADED=1`` to watch the tests run.
 
-To lint the JavaScript code, you need Node.js and NPM::
+To lint the Python and JavaScript code::
 
-    % npm ci
-    % npm run eslint
+    % pip install --group test
+    % make lint
 
 
 Configuration
