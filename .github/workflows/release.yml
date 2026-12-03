@@ -1,0 +1,45 @@
+name: Create release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  # The same tests as for main and pull requests. A tag whose tests fail gets
+  # no release.
+  test:
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    # The version is set by hand in pyproject.toml. Make sure it was bumped
+    # before the tag was set, so the release and the package agree.
+    - name: check that the tag matches the version in pyproject.toml
+      id: version
+      env:
+        TAG: ${{ github.ref_name }}
+      run: |
+        version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+        if [ "${TAG}" != "v${version}" ]; then
+          echo "::error::Tag ${TAG} does not match version ${version} in pyproject.toml"
+          exit 1
+        fi
+        echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+    - name: create release
+      uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+      with:
+        name: PyCA ${{ steps.version.outputs.version }}
+        generate_release_notes: true
