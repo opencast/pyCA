@@ -48,11 +48,11 @@ services:
       - "8000:8000"
 
   database:
-    image: postgres:12.3
+    image: postgres:18
     restart: always
     environment:
       - POSTGRES_PASSWORD=pyca
       - POSTGRES_USER=pyca
       - POSTGRES_DB=pyca
     volumes:
-      - database:/var/lib/postgresql/data
+      - database:/var/lib/postgresql
