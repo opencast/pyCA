@@ -1,6 +1,6 @@
 # The base image tag is written out in full (no ARG) so that Dependabot can
 # update it. Keep both stages on the same tag.
-FROM python:3.14-slim-trixie AS build
+FROM python:3.15-slim-trixie AS build
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -22,7 +22,7 @@ RUN python -m venv /opt/pyca \
       psycopg2
 
 
-FROM python:3.14-slim-trixie
+FROM python:3.15-slim-trixie
 LABEL org.opencontainers.image.title="pyCA" \
       org.opencontainers.image.description="Opencast Capture Agent" \
       org.opencontainers.image.source="https://github.com/opencast/pyCA" \
