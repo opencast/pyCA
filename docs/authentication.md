@@ -1,5 +1,4 @@
-Authentication
-==============
+# Authentication
 
 Opencast supports two types of authentication which can be used by pyCA:
 
@@ -13,9 +12,11 @@ HTTP Digest is more complicated and has the disadvantage that users need to be s
 HTTP Basic authentication can be used with users defined via web-interface or via any regular user provider.
 
 PyCA supports both types of authentication.
-Which type is being used can be specified in the configuration file::
+Which type is being used can be specified in the configuration file:
 
-    auth_method = 'basic'
+```ini
+auth_method = 'basic'
+```
 
 Both work just fine but HTTP Basic is simpler and needs less requests.
 This makes it perform slightly better.

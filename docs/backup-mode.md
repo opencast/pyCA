@@ -1,7 +1,6 @@
-Backup Mode
-===========
+# Backup Mode
 
-By setting ``backup_mode = True`` in the configuration file, PyCA will go into a backup mode.
+By setting `backup_mode = True` in the configuration file, PyCA will go into a backup mode.
 This means that neither will the capture agent register itself at Opencast,
 nor try to ingest any of the recorded media
 or set the capture state.
