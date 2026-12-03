@@ -1,14 +1,11 @@
-Security Policy
-===============
+# Security Policy
 
-Supported Versions
-------------------
+## Supported Versions
 
 We support only the latest version of this project.
 
 
-Reporting a Vulnerability
--------------------------
+## Reporting a Vulnerability
 
 If you find a security vulnerability,
 please report it by sending a mail to security@lkiesow.de.
