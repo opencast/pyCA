@@ -4,10 +4,6 @@ venv
 *.swp
 build/
 *.egg-info/
-
-
-# JavaScript stuff
-node_modules/
 .cache/
 dist/
 

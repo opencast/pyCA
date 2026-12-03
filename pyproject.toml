@@ -29,7 +29,7 @@ Homepage = "https://github.com/opencast/pyCA"
 pyca = "pyca.__main__:main"
 
 [dependency-groups]
-test = ["bandit", "coverage", "flake8"]
+test = ["bandit", "coverage", "flake8", "oxlint"]
 ui-test = ["playwright"]
 dev = [{ include-group = "test" }, { include-group = "ui-test" }, "build"]
 
