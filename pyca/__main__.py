@@ -14,6 +14,12 @@ import sys
 from pyca import capture, config, schedule, ingest, ui, agentstate, utils
 from pyca.db import get_session
 
+# The services run in their own processes and rely on inheriting the state of
+# the main process, like the configuration loaded from the file specified on
+# the command line and the signal handlers. Only the fork start method does
+# that, but it is no longer the default since Python 3.14.
+fork_context = multiprocessing.get_context('fork')
+
 USAGE = '''
 Usage %s [OPTIONS] COMMAND
 
@@ -55,7 +61,7 @@ def sigterm_handler(signum, frame):
     '''Intercept sigterm and terminate all processes.
     '''
     sigint_handler(signum, frame)
-    for process in multiprocessing.active_children():
+    for process in fork_context.active_children():
         process.terminate()
     sys.exit(0)
 
@@ -63,7 +69,7 @@ def sigterm_handler(signum, frame):
 def run_all(*modules):
     '''Start all services.
     '''
-    processes = [multiprocessing.Process(target=mod.run) for mod in modules]
+    processes = [fork_context.Process(target=mod.run) for mod in modules]
     for p in processes:
         p.start()
     for p in processes:
@@ -109,7 +115,7 @@ def main():
     elif cmd == 'all':
         get_session().close()
         signal.signal(signal.SIGINT, signal.default_int_handler)
-        multiprocessing.Process(
+        fork_context.Process(
                 target=ui.app.run,
                 kwargs={'threaded': False}
             ).start()

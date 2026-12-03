@@ -3,12 +3,15 @@
 pyCA tests for schedule handling
 '''
 
+import multiprocessing
 import os
+import signal
 import sys
 import tempfile
 import unittest
 
 from pyca import __main__, agentstate, capture, ingest, schedule, ui, utils
+from pyca import config as pyca_config
 from tests.tools import should_fail, ShouldFailException, reload
 
 
@@ -86,6 +89,37 @@ class TestPycaMain(unittest.TestCase):
 
         for mod in (agentstate, capture, ingest, schedule):
             reload(mod)
+
+    def test_run_services_inherit_state(self):
+        # The services run in their own processes. They must use the
+        # configuration passed on the command line and the signal handlers
+        # of the main process.
+        fd, fn = tempfile.mkstemp()
+        with open(fn, 'w') as f:
+            f.write("[agent]\nname = 'from-command-line'\n"
+                    "[logging]\nstderr = False\n")
+        results = multiprocessing.get_context('fork').SimpleQueue()
+        modules = (agentstate, capture, ingest, schedule)
+
+        def report():
+            handler = signal.getsignal(signal.SIGINT)
+            results.put((pyca_config.config('agent', 'name'),
+                         handler is __main__.sigint_handler))
+
+        try:
+            for mod in modules:
+                mod.run = report
+            sys.argv = ['pyca', '-c', fn, 'run']
+            __main__.main()
+            for _ in modules:
+                self.assertEqual(results.get(), ('from-command-line', True))
+        finally:
+            os.close(fd)
+            os.remove(fn)
+            for mod in modules:
+                reload(mod)
+            # Restore the default configuration for other tests
+            pyca_config.update_configuration()
 
     def test_sigterm(self):
         with self.assertRaises(BaseException) as e:
