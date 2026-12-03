@@ -1,8 +1,2 @@
-pycurl>=7.19.5
-python-dateutil>=2.4.0
-configobj>=5.0.0
-sqlalchemy>=0.9.8
-sdnotify>=0.3.2
-psutil>=5.0.1
-flask>=0.12.2
-prometheus_client>=0.9
+# Dependencies are defined in pyproject.toml
+-e .

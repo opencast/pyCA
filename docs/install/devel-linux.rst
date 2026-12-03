@@ -45,7 +45,7 @@ Make sure to always enable your virtual environment before starting pyCA.
 
 
 Instead of using a virtual environment, you might also be able to install all Python dependencies via package manager.
-To check which packages need to be installed, take a look at the `requirements.txt <../../requirements.txt>`_.
+To check which packages need to be installed, take a look at the dependencies in `pyproject.toml <../../pyproject.toml>`_.
 
 For example, on Arch Linux, you could install the dependencies using::
 
@@ -59,7 +59,7 @@ There is no build step. Changes are visible after reloading the page.
 
 To run the browser tests for the web interface, install Playwright and a browser::
 
-    % pip install playwright
+    % pip install --group ui-test
     % python -m playwright install chromium
     % make ui-test
 

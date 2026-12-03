@@ -1,5 +1,0 @@
-bandit
-coverage
-flake8
-mock
-playwright

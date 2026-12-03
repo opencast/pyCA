@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyca"
+version = "4.5"
+description = "Opencast Capture Agent"
+readme = "README.rst"
+license = "LGPL-3.0-only"
+license-files = ["license.lgpl"]
+requires-python = ">=3.10"
+authors = [{ name = "Lars Kiesow", email = "lkiesow@uos.de" }]
+dependencies = [
+    "pycurl>=7.19.5",
+    "python-dateutil>=2.4.0",
+    "configobj>=5.0.0",
+    "sqlalchemy>=0.9.8",
+    "sdnotify>=0.3.2",
+    "psutil>=5.0.1",
+    "flask>=0.12.2",
+    "prometheus_client>=0.9",
+]
+
+[project.urls]
+Homepage = "https://github.com/opencast/pyCA"
+
+[project.scripts]
+pyca = "pyca.__main__:main"
+
+[dependency-groups]
+test = ["bandit", "coverage", "flake8"]
+ui-test = ["playwright"]
+dev = [{ include-group = "test" }, { include-group = "ui-test" }, "build"]
+
+[tool.setuptools.packages.find]
+include = ["pyca*"]
