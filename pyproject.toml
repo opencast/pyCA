@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyca"
-version = "4.5"
+version = "4.6"
 description = "Opencast Capture Agent"
 readme = "README.md"
 license = "LGPL-3.0-only"
