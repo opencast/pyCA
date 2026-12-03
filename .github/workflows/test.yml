@@ -20,6 +20,7 @@ jobs:
           - '3.11'
           - '3.12'
           - '3.13'
+          - '3.14'
 
     steps:
     - name: install libgnutls28-dev
@@ -50,11 +51,11 @@ jobs:
       run: make test
 
     - name: install browser for user interface tests
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: python -m playwright install --with-deps chromium
 
     - name: run user interface tests
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: make ui-test
 
     - name: ensure test coverage doesn't drop
