@@ -1,5 +1,7 @@
 name: Build container image
 
+# Builds and tests the image for pull requests. Pushes to main also publish it
+# as ghcr.io/opencast/pyca:main. Release images are published by release.yml.
 on:
   push:
     branches:
@@ -11,6 +13,7 @@ on:
       - 'pyca/**'
       - 'etc/**'
       - .github/workflows/container.yml
+      - .github/workflows/container-image.yml
   pull_request:
     paths:
       - Dockerfile
@@ -19,23 +22,17 @@ on:
       - 'pyca/**'
       - 'etc/**'
       - .github/workflows/container.yml
+      - .github/workflows/container-image.yml
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v7
-      with:
-        persist-credentials: false
-
-    - name: build image
-      run: docker build --tag pyca:test .
-
-    - name: check that pyca starts
-      run: docker run --rm pyca:test --help
-
-    - name: check that the web interface and database dependencies load
-      run: docker run --rm --entrypoint python pyca:test -c 'import gunicorn, psycopg2, pycurl, pyca.ui'
+  image:
+    uses: ./.github/workflows/container-image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      # Forks have no access to the opencast package.
+      push: ${{ github.event_name == 'push' && github.repository == 'opencast/pyCA' }}

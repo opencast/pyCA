@@ -10,22 +10,21 @@ permissions:
 
 jobs:
   # The same tests as for main and pull requests. A tag whose tests fail gets
-  # no release.
+  # neither a release nor an image.
   test:
     uses: ./.github/workflows/test.yml
 
-  release:
-    needs: test
+  # The version is set by hand in pyproject.toml. Make sure it was bumped
+  # before the tag was set, so the release, the image and the package agree.
+  version:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
 
-    # The version is set by hand in pyproject.toml. Make sure it was bumped
-    # before the tag was set, so the release and the package agree.
     - name: check that the tag matches the version in pyproject.toml
       id: version
       env:
@@ -38,8 +37,26 @@ jobs:
         fi
         echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
+  # Publish the container image before the release, so the release never
+  # announces an image that does not exist.
+  image:
+    needs: [test, version]
+    uses: ./.github/workflows/container-image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      # Forks have no access to the opencast package.
+      push: ${{ github.repository == 'opencast/pyCA' }}
+
+  release:
+    needs: [version, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
     - name: create release
       uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
       with:
-        name: PyCA ${{ steps.version.outputs.version }}
+        name: PyCA ${{ needs.version.outputs.version }}
         generate_release_notes: true

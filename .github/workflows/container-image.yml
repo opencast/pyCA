@@ -1,0 +1,103 @@
+name: Container image
+
+# Builds the container image for amd64 and arm64, checks that it works and,
+# if asked to, publishes it to ghcr.io/opencast/pyca. Called by container.yml
+# (pull requests and main) and release.yml (version tags). The image tags are
+# derived from the ref of the calling workflow:
+#
+#   push to main  ->  main, sha-<commit>
+#   tag v4.6      ->  4.6, 4, v4.6, latest, sha-<commit>
+on:
+  workflow_call:
+    inputs:
+      push:
+        description: Publish the image to the GitHub Container Registry
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/opencast/pyca
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: set up QEMU for arm64 builds
+      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      with:
+        platforms: arm64
+
+    - name: set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - name: determine image tags and labels
+      id: meta
+      uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+      env:
+        # Put the annotations on the multi-arch index as well, so that GHCR
+        # shows the description on the package page.
+        DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+      with:
+        images: ${{ env.IMAGE }}
+        # Versions like 4.5 are not strict semver, so the version tags are
+        # derived with regular expressions instead of type=semver.
+        flavor: latest=false
+        tags: |
+          type=ref,event=branch
+          type=match,pattern=^v(.+)$,group=1
+          type=match,pattern=^v(\d+)\.,group=1
+          type=ref,event=tag
+          type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+          type=sha
+
+    # Build the amd64 image into the local Docker so it can be tested before
+    # anything is published.
+    - name: build image for testing
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        platforms: linux/amd64
+        load: true
+        tags: pyca:test
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+    - name: check that pyca starts
+      run: docker run --rm pyca:test --help
+
+    - name: check that the web interface and database dependencies load
+      run: docker run --rm --entrypoint python pyca:test -c 'import gunicorn, psycopg2, pycurl, pyca.ui'
+
+    - name: log in to the GitHub Container Registry
+      if: inputs.push
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    # Without push this still builds arm64, so pull requests find out when
+    # that breaks. The amd64 layers come from the cache of the test build.
+    - name: build multi-arch image${{ inputs.push && ' and publish it' || '' }}
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: ${{ inputs.push }}
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        annotations: ${{ steps.meta.outputs.annotations }}
+        provenance: ${{ inputs.push && 'mode=max' || 'false' }}
+        sbom: ${{ inputs.push }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
