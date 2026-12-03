@@ -4,7 +4,7 @@
     ~~~~~~~~~~~~~~~~~~~~
 
     :copyright: 2014-2022, Lars Kiesow <lkiesow@uos.de>
-    :license: LGPL – see license.lgpl for more details.
+    :license: LGPL – see LICENSE for more details.
 '''
 
 from xml.sax.saxutils import escape as xml_escape  # nosec B406
