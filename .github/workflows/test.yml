@@ -8,6 +8,9 @@ on:
       - 'v*'
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -29,6 +32,8 @@ jobs:
         sudo apt install -q -y libgnutls28-dev libcurl4-gnutls-dev
 
     - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
 
     - name: set up python ${{ matrix.python-version }}
       uses: actions/setup-python@v7
