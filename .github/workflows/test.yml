@@ -2,8 +2,10 @@ name: Test pyCA
 
 on:
   push:
-    branches-ignore:
-      - 'dependabot/**'
+    branches:
+      - main
+    tags:
+      - 'v*'
   pull_request:
 
 jobs:
