@@ -4,7 +4,7 @@
     ~~~~~~~~~~~~~~~~~~~~
 
     :copyright: 2014-2017, Lars Kiesow <lkiesow@uos.de>
-    :license: LGPL – see license.lgpl for more details.
+    :license: LGPL – see LICENSE for more details.
 '''
 
 from pyca.utils import set_service_status, update_agent_state, timestamp
