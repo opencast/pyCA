@@ -14,19 +14,20 @@ import unittest
 from unittest.mock import patch
 
 from pyca import ingest, config, db, utils
-from tests.tools import should_fail, terminate_fn
+from tests.tools import should_fail, terminate_fn, reload
 
 
 class TestPycaIngest(unittest.TestCase):
 
     def setUp(self):
         ingest.http_request = lambda x, y=False, timeout=0: b'xxx'
+        ingest.ingest_endpoints = lambda: ['http://oc/ingest']
+        utils.http_json_request = lambda *args, **kwargs: (200, b'{}')
         self.fd, self.dbfile = tempfile.mkstemp()
         self.cadir = tempfile.mkdtemp()
         config.config('agent')['database'] = 'sqlite:///' + self.dbfile
         config.config('capture')['directory'] = self.cadir
-        config.config()['services']['org.opencastproject.ingest'] = ['']
-        config.config()['services']['org.opencastproject.capture.admin'] = ['']
+        config.config()['services']['org.opencastproject.capture.agent'] = ['']
 
         # Mock event
         db.init()
@@ -64,6 +65,8 @@ class TestPycaIngest(unittest.TestCase):
         os.close(self.fd)
         os.remove(self.dbfile)
         shutil.rmtree(self.cadir)
+        reload(ingest)
+        reload(utils)
 
     @patch(__name__+'.ingest.ingest')
     def test_safe_start_ingest(self, ingest_fn):
@@ -170,7 +173,8 @@ class TestPycaIngest(unittest.TestCase):
             return b'mediapackage'
 
         with patch.object(ingest, 'http_request', fake_request), \
-                patch.object(ingest, 'service', lambda *a, **k: ['http://x']),\
+                patch.object(ingest, 'ingest_endpoints',
+                             lambda: ['http://x']), \
                 patch.object(ingest, 'recording_state'), \
                 patch.object(ingest, 'set_service_status_immediate'):
             ingest.ingest(self.event)
@@ -183,3 +187,27 @@ class TestPycaIngest(unittest.TestCase):
         # The recording is still ingested
         self.assertTrue(requests[-1][0].endswith('/ingest'))
 
+    def test_create_mediapackage_fallback(self):
+        # The first ingest endpoint that responds is used
+        requests = []
+
+        def request(url, post_data=None, timeout=None):
+            requests.append(url)
+            if url.startswith('http://a/'):
+                should_fail()
+            return b'mediapackage'
+
+        with patch.object(ingest, 'http_request', request), \
+                patch.object(ingest, 'ingest_endpoints',
+                             lambda: ['http://a/ingest', 'http://b/ingest']):
+            self.assertEqual(ingest.create_mediapackage(),
+                             ('http://b/ingest', b'mediapackage'))
+        self.assertEqual(requests, ['http://a/ingest/createMediaPackage',
+                                    'http://b/ingest/createMediaPackage'])
+
+    def test_create_mediapackage_no_endpoint_responds(self):
+        with patch.object(ingest, 'http_request', should_fail), \
+                patch.object(ingest, 'ingest_endpoints',
+                             lambda: ['http://a/ingest']):
+            with self.assertRaises(pycurl.error):
+                ingest.create_mediapackage()

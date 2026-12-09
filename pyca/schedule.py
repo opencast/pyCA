@@ -7,14 +7,13 @@
     :license: LGPL – see LICENSE for more details.
 '''
 
-from pyca.utils import http_request, service, timestamp, terminate, \
+from pyca.utils import http_request, agent_service, timestamp, terminate, \
                        set_service_status_immediate
 from pyca.config import config
 from pyca.db import get_session, UpcomingEvent, Service, ServiceStatus, \
     UpstreamState, with_session
-from base64 import b64decode
 from datetime import datetime
-import dateutil.parser
+import json
 import logging
 import pycurl
 import sdnotify
@@ -25,71 +24,111 @@ logger = logging.getLogger(__name__)
 notify = sdnotify.SystemdNotifier()
 
 
-def parse_ical(vcal):
-    '''Parse Opencast schedule iCalendar file and return events as dict
+# Name under which pyCA stores the agent properties of an event, like
+# Opencast attached them to events in the iCalendar of CA API 1.x
+PROPERTIES = 'org.opencastproject.capture.agent.properties'
+
+# Events not recorded on purpose. Logged only once.
+_not_recorded = set()
+
+
+def parse_calendar(calendar, agent_id):
+    '''Convert the events of an Opencast CA API 2.x calendar to the
+    structure pyCA stores for each event: start and end as Unix timestamps,
+    uid, title, and the agent properties as well as the episode metadata as
+    attachments.
+
+    :param calendar: Calendar as returned by Opencast, requested with
+                     timestamps
+    :param agent_id: Name of this agent. Events of other agents are ignored.
+    :return: List of events
     '''
-    vcal = vcal.replace('\r\n ', '').replace('\r\n\r\n', '\r\n')
-    vevents = vcal.split('\r\nBEGIN:VEVENT\r\n')
-    del vevents[0]
     events = []
-    for vevent in vevents:
-        event = {}
-        for line in vevent.split('\r\n'):
-            line = line.split(':', 1)
-            key = line[0].lower()
-            if len(line) <= 1 or key == 'end':
-                continue
-            if key.startswith('dt'):
-                event[key] = int(dateutil.parser.parse(line[1]).timestamp())
-                continue
-            if not key.startswith('attach'):
-                event[key] = line[1]
-                continue
-            # finally handle attachments
-            event['attach'] = event.get('attach', [])
-            attachment = {}
-            for x in [x.split('=') for x in line[0].split(';')]:
-                if x[0].lower() in ['fmttype', 'x-apple-filename']:
-                    attachment[x[0].lower()] = x[1]
-            attachment['data'] = b64decode(line[1]).decode('utf-8')
-            event['attach'].append(attachment)
-        events.append(event)
+    for entry in calendar:
+        data = entry.get('data') or {}
+        if data.get('agentId') != agent_id:
+            logger.warning('Ignoring event %s of agent %s',
+                           data.get('eventId'), data.get('agentId'))
+            continue
+        properties = data.get('agentConfig') or {}
+        attachments = [{
+            'fmttype': 'application/text',
+            'x-apple-filename': PROPERTIES,
+            'data': '\n'.join(f'{key}={value}'
+                              for key, value in properties.items()),
+        }]
+        if entry.get('episode-dublincore'):
+            attachments.append({
+                'fmttype': 'application/xml',
+                'x-apple-filename': 'episode.xml',
+                'data': entry['episode-dublincore'],
+            })
+        events.append({
+            'uid': data['eventId'],
+            'dtstart': int(data['startDate']) // 1000,
+            'dtend': int(data['endDate']) // 1000,
+            'summary': properties.get('event.title'),
+            'attach': attachments,
+        })
     return events
+
+
+def records_locally(event):
+    '''Check if an event is to be recorded. pyCA can only record locally, so
+    it records unless local capture is disabled for the event.
+
+    pyCA cannot wait for a manual start. If the event asks for that
+    (capture.local.autostart=false), it is recorded right away.
+
+    :param event: Event as returned by :func:`parse_calendar`
+    :return: True if the event is to be recorded
+    '''
+    properties = event['attach'][0]['data'].split('\n')
+    if 'capture.local.enable=false' not in properties:
+        return True
+    if event['uid'] not in _not_recorded:
+        _not_recorded.add(event['uid'])
+        logger.info('Not recording event %s: local capture is disabled for '
+                    'it', event['uid'])
+    return False
 
 
 @with_session
 def get_schedule(db):
-    '''Try to load schedule from the Matterhorn core. Returns a valid schedule
-    or None on failure.
+    '''Try to load the schedule from Opencast and store it in the database.
     '''
-    params = {'agentid': config('agent', 'name').encode('utf8')}
+    endpoint = agent_service()
+    if not endpoint:
+        return
+    agent_id = config('agent', 'name')
+    params = {'agentId': agent_id.encode('utf8'), 'timestamp': 'true'}
     lookahead = config('agent', 'cal_lookahead') * 24 * 60 * 60
     if lookahead:
         params['cutoff'] = str((timestamp() + lookahead) * 1000)
-    uri = '%s/calendars?%s' % (service('scheduler')[0],
-                               urlencode(params))
+    uri = f'{endpoint}/calendar?{urlencode(params)}'
     try:
-        vcal = http_request(uri)
+        calendar = http_request(uri)
         UpstreamState.update_sync_time(config('server', 'url'))
     except pycurl.error as e:
         logger.error('Could not get schedule: %s', e)
         return
 
     try:
-        cal = parse_ical(vcal.decode('utf-8'))
+        events = parse_calendar(json.loads(calendar.decode('utf-8')),
+                                agent_id)
     except Exception:
-        logger.exception('Could not parse ical')
+        logger.exception('Could not parse calendar')
         return
     db.query(UpcomingEvent).delete()
-    for event in cal:
+    for event in events:
         # Ignore events that have already ended
-        if event['dtend'] <= timestamp():
+        if event['dtend'] <= timestamp() or not records_locally(event):
             continue
         e = UpcomingEvent()
         e.start = event['dtstart']
         e.end = event['dtend']
-        e.uid = event.get('uid')
-        e.title = event.get('summary')
+        e.uid = event['uid']
+        e.title = event['summary']
         e.set_data(event)
         db.add(e)
     db.commit()

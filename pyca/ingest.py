@@ -9,7 +9,7 @@
 
 from pyca.config import config
 from pyca.db import get_session, RecordedEvent, Status, Service, ServiceStatus
-from pyca.utils import http_request, service, set_service_status
+from pyca.utils import http_request, ingest_endpoints, set_service_status
 from pyca.utils import set_service_status_immediate, recording_state
 from pyca.utils import update_event_status, terminate
 import logging
@@ -87,6 +87,26 @@ def select_tracks(event, tracks):
     return chosen
 
 
+def create_mediapackage():
+    '''Create a new media package, using the first ingest endpoint that
+    responds, in the order Opencast returns them.
+
+    :return: Tuple of the ingest endpoint used and the media package
+    :raises pycurl.error: If no ingest endpoint responds
+    '''
+    error = None
+    for service_url in ingest_endpoints():
+        logger.info('Creating new mediapackage using %s', service_url)
+        try:
+            return service_url, http_request(
+                service_url + '/createMediaPackage', timeout=0)
+        except pycurl.error as e:
+            logger.warning('Ingest endpoint %s did not respond: %s',
+                           service_url, e)
+            error = e
+    raise error
+
+
 def ingest(event):
     '''Ingest a finished recording to the Opencast server.
     '''
@@ -96,18 +116,8 @@ def ingest(event):
     recording_state(event.uid, 'uploading')
     update_event_status(event, Status.UPLOADING)
 
-    # Select ingest service
-    # The ingest service to use is selected at random from the available
-    # ingest services to ensure that not every capture agent uses the same
-    # service at the same time
-    service_url = service('ingest', force_update=True)
-    # nosec: we do not need a secure random number here
-    service_url = service_url[random.randrange(0, len(service_url))]  # nosec
-    logger.info('Selecting ingest service to use: ' + service_url)
-
     # create mediapackage
-    logger.info('Creating new mediapackage')
-    mediapackage = http_request(service_url + '/createMediaPackage', timeout=0)
+    service_url, mediapackage = create_mediapackage()
 
     # extract workflow_def, workflow_config and add DC catalogs
     prop = 'org.opencastproject.capture.agent.properties'

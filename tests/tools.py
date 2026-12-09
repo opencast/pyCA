@@ -52,6 +52,9 @@ class CurlMock():
     MAX_SEND_SPEED_LARGE = 13
     CONNECTTIMEOUT = 14
     TIMEOUT = 15
+    POSTFIELDS = 16
+    CUSTOMREQUEST = 17
+    RESPONSE_CODE = 18
 
     def setopt(self, *args):
         pass

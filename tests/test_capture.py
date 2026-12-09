@@ -18,6 +18,7 @@ class TestPycaCapture(unittest.TestCase):
 
     def setUp(self):
         utils.http_request = lambda x, y=False, timeout=0: b'xxx'
+        utils.http_json_request = lambda *args, **kwargs: (200, b'{}')
         self.fd, self.dbfile = tempfile.mkstemp()
         self.cadir = tempfile.mkdtemp()
         preview = os.path.join(self.cadir, 'preview.png')
@@ -26,7 +27,7 @@ class TestPycaCapture(unittest.TestCase):
         config.config()['capture']['command'] = 'touch {{dir}}/{{name}}.mp4'
         config.config()['capture']['directory'] = self.cadir
         config.config()['capture']['preview'] = [preview]
-        config.config()['services']['org.opencastproject.capture.admin'] = ['']
+        config.config()['services']['org.opencastproject.capture.agent'] = ['']
 
         # Mock event
         db.init()
@@ -56,6 +57,7 @@ class TestPycaCapture(unittest.TestCase):
         shutil.rmtree(self.cadir)
         reload(capture)
         reload(config)
+        reload(utils)
         reload(utils)
 
     def test_start_capture(self):

@@ -52,4 +52,3 @@ class TestPycaConfig(unittest.TestCase):
     def test_inputs_length(self):
         with self.assertRaises(ValueError):
             self._load("inputs = '%s'" % ('x' * 257))
-
