@@ -64,7 +64,9 @@ def ingest(event):
     # extract workflow_def, workflow_config and add DC catalogs
     prop = 'org.opencastproject.capture.agent.properties'
     dcns = 'http://www.opencastproject.org/xsd/1.0/dublincore/'
-    for attachment in event.get_data().get('attach'):
+    workflow_def = ''
+    workflow_config = []
+    for attachment in event.get_data().get('attach') or []:
         data = attachment.get('data')
         if attachment.get('x-apple-filename') == prop:
             workflow_def, workflow_config = get_config_params(data)
