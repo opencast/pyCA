@@ -5,10 +5,15 @@ pyCA tests for schedule handling
 
 import os
 import os.path
+import subprocess
+import sys
 import tempfile
 import unittest
 
+from prometheus_client import CollectorRegistry
 from pyca import ui, config, db
+from pyca.ui.recordings_collector import RecordingsCollector
+from unittest import mock
 
 
 class TestPycaUI(unittest.TestCase):
@@ -52,6 +57,47 @@ class TestPycaUI(unittest.TestCase):
             self.assertIn('ingest', data)
             self.assertIn('upcoming', data)
             r.close()
+
+    def test_import_does_not_use_database(self):
+        # Needs a new interpreter since the modules are already loaded here
+        code = 'import pyca.ui, pyca.db; print(hasattr(pyca.db, "engine"))'
+        out = subprocess.check_output([sys.executable, '-c', code])
+        self.assertEqual(out.decode().split()[-1], 'False')
+
+    def test_metrics_use_current_database(self):
+        registry = CollectorRegistry(auto_describe=True)
+        with mock.patch('pyca.db.get_session') as get_session:
+            RecordingsCollector(registry=registry)
+            get_session.assert_not_called()
+
+        self.assertEqual(self.recorded_events(registry), 0)
+
+        # Switch to another database after the collector was created
+        fd, dbfile = tempfile.mkstemp()
+        try:
+            config.config()['agent']['database'] = 'sqlite:///' + dbfile
+            db.init()
+            session = db.get_session()
+            event = db.RecordedEvent()
+            event.uid = '123'
+            event.start = 1
+            event.end = 2
+            event.title = 'test'
+            event.data = b'{}'
+            event.status = db.Status.FINISHED_RECORDING
+            session.add(event)
+            session.commit()
+            session.close()
+            self.assertEqual(self.recorded_events(registry), 1)
+        finally:
+            os.close(fd)
+            os.remove(dbfile)
+
+    def recorded_events(self, registry):
+        return sum(
+            sample.value for metric in registry.collect()
+            for sample in metric.samples
+            if sample.labels['type'] != 'upcoming')
 
     def test_ui(self):
         # Without authentication
