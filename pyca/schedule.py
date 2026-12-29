@@ -17,12 +17,22 @@ from datetime import datetime
 import dateutil.parser
 import logging
 import pycurl
+import re
 import sdnotify
 import time
 from urllib.parse import urlencode
 
 logger = logging.getLogger(__name__)
 notify = sdnotify.SystemdNotifier()
+
+
+def _unescape_text(value):
+    """Decode iCalendar TEXT escapes in one pass (RFC 5545, 3.3.11)."""
+    def replace(match):
+        char = match.group(1)
+        return '\n' if char in 'nN' else char
+
+    return re.sub(r'\\([\\,;nN])', replace, value)
 
 
 def parse_ical(vcal):
@@ -41,6 +51,9 @@ def parse_ical(vcal):
                 continue
             if key.startswith('dt'):
                 event[key] = int(dateutil.parser.parse(line[1]).timestamp())
+                continue
+            if key.split(';', 1)[0] in ('summary', 'location', 'description'):
+                event[key] = _unescape_text(line[1])
                 continue
             if not key.startswith('attach'):
                 event[key] = line[1]
