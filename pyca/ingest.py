@@ -13,6 +13,7 @@ from pyca.utils import http_request, service, set_service_status
 from pyca.utils import set_service_status_immediate, recording_state
 from pyca.utils import update_event_status, terminate
 import logging
+import os
 import pycurl
 import random
 import sdnotify
@@ -88,7 +89,7 @@ def ingest(event):
     # add track
     for (flavor, track) in event.get_tracks():
         logger.info('Adding track (%s -> %s)', flavor, track)
-        track = track.encode('ascii', 'ignore')
+        track = os.fsencode(track)
         fields = [('mediaPackage', mediapackage), ('flavor', flavor),
                   ('BODY1', (pycurl.FORM_FILE, track))]
         mediapackage = http_request(service_url + '/addTrack', fields,
@@ -101,7 +102,7 @@ def ingest(event):
         fields.append(('workflowDefinitionId', workflow_def))
     if event.uid:
         fields.append(('workflowInstanceId',
-                       event.uid.encode('ascii', 'ignore')))
+                       event.uid.encode('utf-8')))
     fields += workflow_config
     mediapackage = http_request(service_url + '/ingest', fields, timeout=0)
 
