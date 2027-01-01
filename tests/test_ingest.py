@@ -91,3 +91,28 @@ class TestPycaIngest(unittest.TestCase):
         self.assertEqual(
                 set([('encode_720p', 'true'), ('cutting', 'false')]),
                 set(parameters))
+
+    def _ingest_request_fields(self):
+        calls = []
+
+        def fake(url, fields=False, timeout=0):
+            calls.append((url, fields))
+            return b'xxx'
+
+        with patch.object(ingest, 'http_request', side_effect=fake):
+            ingest.ingest(self.event)
+        return [fields for url, fields in calls if url.endswith('/ingest')][0]
+
+    def test_ingest_without_attachments(self):
+        self.event.set_data({})
+        fields = self._ingest_request_fields()
+        self.assertEqual([f[0] for f in fields],
+                         ['mediaPackage', 'workflowInstanceId'])
+
+    def test_ingest_without_agent_properties(self):
+        self.event.set_data({'attach': [
+            {'data': 'notes', 'fmttype': 'application/text',
+             'x-apple-filename': 'notes.txt'}]})
+        fields = self._ingest_request_fields()
+        self.assertEqual([f[0] for f in fields],
+                         ['mediaPackage', 'workflowInstanceId'])
