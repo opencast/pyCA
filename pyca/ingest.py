@@ -9,7 +9,7 @@
 
 from pyca.config import config
 from pyca.db import get_session, RecordedEvent, Status, Service, ServiceStatus
-from pyca.utils import http_request, service, set_service_status
+from pyca.utils import http_request, ingest_endpoints, set_service_status
 from pyca.utils import set_service_status_immediate, recording_state
 from pyca.utils import update_event_status, terminate
 import logging
@@ -39,6 +39,74 @@ def get_config_params(properties):
     return wdef, param
 
 
+def selected_inputs(event):
+    '''Get the inputs a user selected for an event when scheduling it.
+
+    The selection is part of the agent properties attached to the event as
+    comma separated list in `capture.device.names`.
+
+    :param event: Recorded event
+    :return: List of selected inputs or None if the user did not select any
+    '''
+    prop = 'org.opencastproject.capture.agent.properties'
+    for attachment in event.get_data().get('attach') or []:
+        if attachment.get('x-apple-filename') != prop:
+            continue
+        for line in (attachment.get('data') or '').splitlines():
+            if line.startswith('capture.device.names='):
+                names = line.split('=', 1)[1].split(',')
+                return [name.strip() for name in names if name.strip()] \
+                    or None
+    return None
+
+
+def select_tracks(event, tracks):
+    '''Choose the tracks to ingest based on the inputs a user selected.
+
+    All tracks are ingested if pyCA does not offer inputs, if the user did not
+    select any, or if the selection does not match any recorded track (e.g.
+    because the inputs changed after the event was scheduled).
+
+    :param event: Recorded event
+    :param tracks: List of (flavor, file) tuples recorded for the event
+    :return: List of (flavor, file) tuples to ingest
+    '''
+    selected = selected_inputs(event) if config('agent', 'inputs') else None
+    if not selected:
+        return tracks
+    chosen = [(flavor, track) for (flavor, track) in tracks
+              if flavor in selected]
+    if not chosen:
+        logger.warning('None of the selected inputs (%s) matches a recorded '
+                       'track. Ingesting all tracks.', ', '.join(selected))
+        return tracks
+    for (flavor, track) in tracks:
+        if (flavor, track) not in chosen:
+            logger.info('Not adding track (%s -> %s): input not selected',
+                        flavor, track)
+    return chosen
+
+
+def create_mediapackage():
+    '''Create a new media package, using the first ingest endpoint that
+    responds, in the order Opencast returns them.
+
+    :return: Tuple of the ingest endpoint used and the media package
+    :raises pycurl.error: If no ingest endpoint responds
+    '''
+    error = None
+    for service_url in ingest_endpoints():
+        logger.info('Creating new mediapackage using %s', service_url)
+        try:
+            return service_url, http_request(
+                service_url + '/createMediaPackage', timeout=0)
+        except pycurl.error as e:
+            logger.warning('Ingest endpoint %s did not respond: %s',
+                           service_url, e)
+            error = e
+    raise error
+
+
 def ingest(event):
     '''Ingest a finished recording to the Opencast server.
     '''
@@ -48,18 +116,8 @@ def ingest(event):
     recording_state(event.uid, 'uploading')
     update_event_status(event, Status.UPLOADING)
 
-    # Select ingest service
-    # The ingest service to use is selected at random from the available
-    # ingest services to ensure that not every capture agent uses the same
-    # service at the same time
-    service_url = service('ingest', force_update=True)
-    # nosec: we do not need a secure random number here
-    service_url = service_url[random.randrange(0, len(service_url))]  # nosec
-    logger.info('Selecting ingest service to use: ' + service_url)
-
     # create mediapackage
-    logger.info('Creating new mediapackage')
-    mediapackage = http_request(service_url + '/createMediaPackage', timeout=0)
+    service_url, mediapackage = create_mediapackage()
 
     # extract workflow_def, workflow_config and add DC catalogs
     prop = 'org.opencastproject.capture.agent.properties'
@@ -86,7 +144,7 @@ def ingest(event):
             continue
 
     # add track
-    for (flavor, track) in event.get_tracks():
+    for (flavor, track) in select_tracks(event, event.get_tracks()):
         logger.info('Adding track (%s -> %s)', flavor, track)
         track = track.encode('ascii', 'ignore')
         fields = [('mediaPackage', mediapackage), ('flavor', flavor),

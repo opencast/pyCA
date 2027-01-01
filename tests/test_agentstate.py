@@ -16,9 +16,10 @@ class TestPycaAgentState(unittest.TestCase):
 
     def setUp(self):
         utils.http_request = lambda x, y=False, timeout=0: b'xxx'
+        utils.http_json_request = lambda *args, **kwargs: (200, b'{}')
         self.fd, self.dbfile = tempfile.mkstemp()
         config.config()['agent']['database'] = 'sqlite:///' + self.dbfile
-        config.config()['service-capture.admin'] = ['']
+        config.config()['services']['org.opencastproject.capture.agent'] = ['']
 
         # Mock event
         db.init()

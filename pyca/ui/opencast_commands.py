@@ -9,10 +9,9 @@
 
 from xml.sax.saxutils import escape as xml_escape  # nosec B406
 from pyca.config import config
-from pyca.utils import http_request, service
+from pyca.utils import http_request, ingest_endpoints
 from datetime import datetime, timedelta
 import logging
-import random
 
 logger = logging.getLogger(__name__)
 
@@ -43,12 +42,8 @@ def schedule(title='pyCA Recording', duration=60, creator=None):
     if not creator:
         creator = config('ui', 'username')
 
-    # Select ingest service
-    # The ingest service to use is selected at random from the available
-    # ingest services to ensure that not every capture agent uses the same
-    # service at the same time
-    service_url = service('ingest', force_update=True)
-    service_url = service_url[random.randrange(0, len(service_url))]  # nosec
+    # Use the first ingest endpoint Opencast returns
+    service_url = ingest_endpoints()[0]
     logger.info('Selecting ingest service for scheduling: ' + service_url)
 
     # create media package
