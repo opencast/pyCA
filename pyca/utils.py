@@ -19,7 +19,7 @@ import os.path
 import pycurl
 import time
 from io import BytesIO as bio
-from urllib.parse import quote as urlquote
+from urllib.parse import quote as urlquote, urlsplit
 
 
 logger = logging.getLogger(__name__)
@@ -29,9 +29,14 @@ def http_request(url, post_data=None, timeout=None):
     '''Make an HTTP request to a given URL with optional parameters.
     '''
     logger.debug('Requesting URL: %s', url)
+    if not url.isascii():
+        if not urlsplit(url).netloc.isascii():
+            raise ValueError('URL authority must be ASCII')
+        # Preserve URL delimiters and existing percent escapes.
+        url = urlquote(url, safe=":/?#[]@!$&'()*+,;=%")
     buf = bio()
     curl = pycurl.Curl()
-    curl.setopt(curl.URL, url.encode('ascii', 'ignore'))
+    curl.setopt(curl.URL, url.encode('ascii'))
 
     # Use cookies if configured
     if config('server', 'cookiefile'):

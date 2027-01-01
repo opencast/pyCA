@@ -7,6 +7,7 @@ Tests for basic capturing
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from pyca import utils, config, db
 from tests.tools import should_fail, CurlMock, reload
@@ -73,6 +74,20 @@ class TestPycaUtils(unittest.TestCase):
         except Exception:
             self.fail()
         reload(utils.pycurl)
+
+    @patch.object(utils.pycurl, 'Curl')
+    def test_unicode_url(self, curl):
+        utils.http_request('https://example.invalid/Hörsaal%2F1?q=一+2&x=%20')
+        handle = curl.return_value
+        handle.setopt.assert_any_call(
+            handle.URL,
+            b'https://example.invalid/H%C3%B6rsaal%2F1?q=%E4%B8%80+2&x=%20')
+
+    @patch.object(utils.pycurl, 'Curl')
+    def test_unicode_host(self, curl):
+        with self.assertRaisesRegex(ValueError, 'ASCII'):
+            utils.http_request('https://hörsaal.invalid/track')
+        curl.assert_not_called()
 
     def test_register_ca(self):
         utils.http_request = lambda x, y=False, timeout=0: b'xxx'
